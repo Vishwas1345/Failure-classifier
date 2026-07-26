@@ -1,7 +1,9 @@
 import os
 import re
 
-# Requires Ollama running locally with `ollama run qwen3:8b` pulled and available.
+# Requires Ollama running locally with the configured model pulled and available.
+
+VALID_LABELS = {"flaky", "real_bug", "environment"}
 
 def generate_explanation(
     test_name: str,
@@ -12,80 +14,113 @@ def generate_explanation(
     predicted_label: str,
     confidence: float,
     context_text: str
-) -> str:
+) -> dict:
     """
     Calls Ollama's local OpenAI-compatible endpoint to generate a plain-English
-    root-cause diagnostic explanation.
+    root-cause diagnostic explanation and a final label classification.
+
+    Returns a dict with keys:
+      - 'explanation': str  (Markdown formatted root-cause analysis)
+      - 'label': str        (one of: flaky, real_bug, environment)
     """
     ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-    model_name = os.getenv("OLLAMA_MODEL", "qwen3:8b")
-    
-    # Secure prompt with XML wrapping to prevent injection
+    model_name = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+
     system_prompt = (
         "You are an expert QA and CI/CD triage system assistant. Your job is to analyze "
-        "automated test failure logs and explain the probable root cause using provided reference logs/documentation."
+        "automated test failure logs and explain the probable root cause using provided "
+        "reference logs/documentation. You must always end your response with a label line."
     )
-    
-    user_message = f"""
-Here is the failing test log details:
+
+    user_message = f"""Here is the failing test log details:
 <test_name>{test_name}</test_name>
 <error_message>{error_message}</error_message>
 <stack_trace_snippet>{stack_trace_snippet}</stack_trace_snippet>
 <retry_count>{retry_count}</retry_count>
 <duration_ms>{duration_ms}</duration_ms>
 
-Here is the relevant codebase documentation and resolved incident context retrieved from the RAG store:
+Here is the relevant documentation and resolved incident context from the RAG store:
 <context>
 {context_text}
 </context>
 
 The ML classifier was uncertain about this failure (predicted: '{predicted_label}' with confidence: {confidence:.2f}).
-Please write a clear and concise root-cause diagnostic explanation:
-1. Explain the probable root cause of the error.
-2. Outline why this failure is classified under '{predicted_label}' or if it belongs to another category.
-3. Suggest 2-3 specific, actionable steps the developer can take to fix this failure.
 
-Respond in clean, professional Markdown. Be concise.
+Your task:
+1. Explain the probable root cause of this failure.
+2. Decide the correct category for this failure. Choose EXACTLY ONE from: flaky, real_bug, environment.
+3. Suggest 2-3 specific, actionable fix steps for the developer.
+
+Respond in clean, professional Markdown.
+
+At the very end of your response, on its own line, output exactly:
+LABEL: <your_chosen_label>
+
+where <your_chosen_label> is one of: flaky, real_bug, environment
 """
 
     try:
         from openai import OpenAI
-        
-        # Configure client pointing to Ollama's compatible API
-        # Using a dummy API key as Ollama does not require authorization
+
         client = OpenAI(
             base_url=ollama_base_url,
-            api_key="ollama"
+            api_key="ollama"  # Ollama does not require a real API key
         )
-        
+
         response = client.chat.completions.create(
             model=model_name,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message}
             ],
-            max_tokens=1000,
-            temperature=0.2
+            max_tokens=3000,
+            temperature=0.2,
+            extra_body={"think": False}  # Disable qwen3 chain-of-thought thinking mode
         )
-        
-        return response.choices[0].message.content
-        
+
+        raw = response.choices[0].message.content or ""
+
+        # Strip any residual <think>...</think> blocks just in case
+        content = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
+
+        # Extract the LABEL line from the end of the response
+        label_match = re.search(r"LABEL:\s*(flaky|real_bug|environment)", content, re.IGNORECASE)
+        if label_match:
+            llm_label = label_match.group(1).lower()
+            # Remove the LABEL line from the explanation text
+            explanation = content[:label_match.start()].strip()
+        else:
+            # Fallback: keep ML label if LLM didn't follow format
+            llm_label = predicted_label
+            explanation = content
+
+        if not explanation:
+            explanation = "The LLM did not return an explanation. Please retry."
+
+        return {"explanation": explanation, "label": llm_label}
+
     except ImportError:
-        return (
-            "### Python 'openai' package not installed\n\n"
-            "Please install the updated dependencies by running:\n"
-            "```bash\npip install -r requirements.txt\n```"
-        )
+        return {
+            "explanation": (
+                "### Python 'openai' package not installed\n\n"
+                "Please run: `pip install -r requirements.txt`"
+            ),
+            "label": predicted_label
+        }
     except Exception as e:
-        # Check for connection refused/Ollama offline
         err_msg = str(e)
         if any(term in err_msg.lower() for term in ["connection", "connect", "refused", "11434", "endpoint"]):
-            return (
-                "### Ollama Connection Error\n\n"
-                f"Could not connect to Ollama server at `{ollama_base_url}`.\n\n"
-                "**To resolve this issue, please ensure that**:\n"
-                "1. Ollama is installed and running on your local machine.\n"
-                f"2. You have pulled the required model: `ollama pull {model_name}`\n"
-                f"3. You have started the model: `ollama run {model_name}`"
-            )
-        return f"Error calling Ollama local endpoint: {err_msg}"
+            return {
+                "explanation": (
+                    "### Ollama Connection Error\n\n"
+                    f"Could not connect to Ollama at `{ollama_base_url}`.\n\n"
+                    "**To resolve:**\n"
+                    "1. Ensure Ollama is installed and running.\n"
+                    f"2. Pull the model: `ollama pull {model_name}`"
+                ),
+                "label": predicted_label
+            }
+        return {
+            "explanation": f"### LLM Error\n\n`{err_msg}`",
+            "label": predicted_label
+        }

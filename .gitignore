@@ -1,0 +1,31 @@
+# ── Environment ───────────────────────────────────────────────────────────────
+.env
+!.env.example
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# ── Virtual environment ────────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+
+# ── Trained model (regenerated via src/train.py) ──────────────────────────────
+src/model/classifier.pkl
+
+# ── Generated data (regenerated via src/data_gen.py) ──────────────────────────
+data/labeled/failures.csv
+
+# ── RAG vector store (regenerated via rag/ingest.py) ──────────────────────────
+rag/chroma_db/
+rag/fallback_store.pkl
+
+# ── IDE / OS ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db

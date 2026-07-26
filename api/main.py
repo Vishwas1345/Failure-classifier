@@ -174,7 +174,7 @@ def classify_failure(payload: ClassificationRequest):
     
     # 2. Call Ollama Local LLM
     context_text = "\n\n".join([f"Source: {src.metadata.get('source')}\n{src.text}" for src in sources])
-    explanation = generate_explanation(
+    llm_result = generate_explanation(
         test_name=payload.test_name,
         error_message=payload.error_message,
         stack_trace_snippet=payload.stack_trace_snippet,
@@ -184,9 +184,13 @@ def classify_failure(payload: ClassificationRequest):
         confidence=confidence,
         context_text=context_text
     )
-            
+
+    # LLM overrides the ML label when fallback is triggered
+    final_label = llm_result.get("label", predicted_label)
+    explanation = llm_result.get("explanation", "")
+
     return ClassificationResponse(
-        predicted_label=predicted_label,
+        predicted_label=final_label,
         confidence=confidence,
         fallback_triggered=True,
         explanation=explanation,
