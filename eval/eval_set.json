@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1,
+    "test_name": "checkout_payment_test",
+    "error_message": "TimeoutError: waiting for selector \"iframe#payment-gateway\" to be visible",
+    "stack_trace_snippet": "    at Page.waitForSelector (playwright-core/lib/server/frames.js:619:9)\n    at c:\\Projects\\App\\tests\\checkout.spec.js:42:14",
+    "retry_count": 2,
+    "duration_ms": 15400,
+    "expected_label": "flaky"
+  },
+  {
+    "id": 2,
+    "test_name": "login_flow_test",
+    "error_message": "TimeoutError: waiting for element to be visible, enabled and stable",
+    "stack_trace_snippet": "    at Frame.click (playwright-core/lib/server/frames.js:1014:23)\n    at c:\\Projects\\App\\tests\\login.spec.js:77:30",
+    "retry_count": 1,
+    "duration_ms": 8450,
+    "expected_label": "flaky"
+  },
+  {
+    "id": 3,
+    "test_name": "search_results_filtering_test",
+    "error_message": "Error: locator.click: Target closed",
+    "stack_trace_snippet": "    at Frame.click (playwright-core/lib/server/frames.js:988:14)\n    at c:\\Projects\\App\\tests\\search.spec.js:52:19",
+    "retry_count": 1,
+    "duration_ms": 9100,
+    "expected_label": "flaky"
+  },
+  {
+    "id": 4,
+    "test_name": "add_to_cart_test",
+    "error_message": "Error: locator.fill: Frame navigated while waiting for locator",
+    "stack_trace_snippet": "    at Frame.fill (playwright-core/lib/server/frames.js:842:19)\n    at c:\\Projects\\App\\tests\\cart.spec.js:115:32",
+    "retry_count": 3,
+    "duration_ms": 12600,
+    "expected_label": "flaky"
+  },
+  {
+    "id": 5,
+    "test_name": "signup_verification_test",
+    "error_message": "AssertionError: expect(received).toBe(expected) \n\nExpected: \"Success\"\nReceived: \"Error: Internal Server Error\"",
+    "stack_trace_snippet": "    at c:\\Projects\\App\\tests\\signup.spec.js:84:22",
+    "retry_count": 0,
+    "duration_ms": 1820,
+    "expected_label": "real_bug"
+  },
+  {
+    "id": 6,
+    "test_name": "user_profile_edit_test",
+    "error_message": "AssertionError: Page title should be 'Profile Settings' but was 'Error 500'",
+    "stack_trace_snippet": "    at c:\\Projects\\App\\tests\\profile.spec.js:41:15",
+    "retry_count": 0,
+    "duration_ms": 3210,
+    "expected_label": "real_bug"
+  },
+  {
+    "id": 7,
+    "test_name": "export_pdf_report_test",
+    "error_message": "TypeError: Cannot read properties of undefined (reading 'items')",
+    "stack_trace_snippet": "    at Dashboard.render (c:\\Projects\\App\\src\\dashboard.js:124:32)\n    at c:\\Projects\\App\\tests\\reports.spec.js:90:12",
+    "retry_count": 0,
+    "duration_ms": 5000,
+    "expected_label": "real_bug"
+  },
+  {
+    "id": 8,
+    "test_name": "api_endpoint_latency_test",
+    "error_message": "Error: Request failed with status code 500 (expected 200)",
+    "stack_trace_snippet": "    at ApiClient.fetchData (c:\\Projects\\App\\src\\api.js:85:12)\n    at c:\\Projects\\App\\tests\\api.spec.js:31:45",
+    "retry_count": 0,
+    "duration_ms": 950,
+    "expected_label": "real_bug"
+  },
+  {
+    "id": 9,
+    "test_name": "checkout_payment_test",
+    "error_message": "Error: connect ECONNREFUSED 192.168.1.100:6379",
+    "stack_trace_snippet": "    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1157:16)",
+    "retry_count": 0,
+    "duration_ms": 10500,
+    "expected_label": "environment"
+  },
+  {
+    "id": 10,
+    "test_name": "user_profile_edit_test",
+    "error_message": "Error: getaddrinfo ENOTFOUND auth.services.local",
+    "stack_trace_snippet": "    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:71:26)",
+    "retry_count": 0,
+    "duration_ms": 11500,
+    "expected_label": "environment"
+  },
+  {
+    "id": 11,
+    "test_name": "navigation_sidebar_test",
+    "error_message": "Error: Browser closed.",
+    "stack_trace_snippet": "    at BrowserRunner.kill (playwright-core/lib/server/browserRunner.js:123:11)",
+    "retry_count": 0,
+    "duration_ms": 28000,
+    "expected_label": "environment"
+  },
+  {
+    "id": 12,
+    "test_name": "dashboard_widget_loading_test",
+    "error_message": "Error: Authorization token expired. Received 401 Unauthorized from identity provider.",
+    "stack_trace_snippet": "    at AuthProvider.getValidToken (c:\\Projects\\App\\src\\auth.js:45:19)",
+    "retry_count": 1,
+    "duration_ms": 18200,
+    "expected_label": "environment"
+  }
+]

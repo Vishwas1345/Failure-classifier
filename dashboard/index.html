@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Triage Assistant Dashboard</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #0b0f19;
+            --bg-surface: rgba(17, 24, 39, 0.8);
+            --bg-card: rgba(31, 41, 55, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            
+            /* Label Colors */
+            --color-flaky: #f97316;
+            --color-bug: #ef4444;
+            --color-env: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(6, 182, 212, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        header {
+            padding: 2rem 4rem;
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(8px);
+            background: rgba(11, 15, 25, 0.6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #6366f1, #a855f7, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            padding: 2.5rem 4rem;
+            flex: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            header {
+                padding: 1.5rem 2rem;
+            }
+            .container {
+                padding: 1.5rem 2rem;
+            }
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Preset Loader styles */
+        .preset-container {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-preset {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-preset:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        textarea {
+            font-family: 'JetBrains Mono', monospace;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .btn-submit {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.875rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .btn-submit:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            opacity: 0.5;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Result Panel Styles */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            text-align: center;
+            flex: 1;
+            padding: 4rem 2rem;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1.5rem;
+            stroke: rgba(255, 255, 255, 0.15);
+        }
+
+        .result-panel {
+            display: none;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .label-badge {
+            font-size: 1.1rem;
+            font-weight: 800;
+            padding: 0.5rem 1.25rem;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .label-flaky {
+            background: rgba(249, 115, 22, 0.15);
+            color: var(--color-flaky);
+            border: 1px solid rgba(249, 115, 22, 0.3);
+        }
+
+        .label-real_bug {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--color-bug);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .label-environment {
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--color-env);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+
+        .confidence-indicator {
+            text-align: right;
+        }
+
+        .confidence-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .confidence-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .fallback-banner {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: #c7d2fe;
+        }
+
+        /* Diagnosis Explanation Box */
+        .explanation-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .explanation-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            color: #818cf8;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .explanation-content {
+            font-size: 0.95rem;
+            color: #d1d5db;
+        }
+
+        .explanation-content h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 1rem 0 0.5rem 0;
+        }
+
+        .explanation-content h3:first-child {
+            margin-top: 0;
+        }
+
+        .explanation-content p {
+            margin-bottom: 0.75rem;
+        }
+
+        .explanation-content blockquote {
+            border-left: 3px solid var(--primary);
+            padding-left: 0.75rem;
+            margin: 0.75rem 0;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 0 4px 4px 0;
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+        }
+
+        .explanation-content ul,
+        .explanation-content ol {
+            margin-left: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .explanation-content li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* RAG Sources Accordion */
+        .sources-section h4 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+
+        .source-item {
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+        }
+
+        .source-header {
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+
+        .source-header:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .source-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #38bdf8;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .source-score {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .source-body {
+            padding: 1rem;
+            font-size: 0.8rem;
+            color: #9ca3af;
+            border-top: 1px solid var(--border-color);
+            white-space: pre-wrap;
+            font-family: 'JetBrains Mono', monospace;
+            display: none;
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Utility classes */
+        .pulse {
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 15px 2px rgba(99, 102, 241, 0.2); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <h1>Test Triage Assistant</h1>
+            <p>Hybrid Machine Learning & RAG Diagnostic Dashboard</p>
+        </div>
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.05); padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);">
+                Confidence Limit: 85%
+            </span>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Input Form Panel -->
+        <div class="card">
+            <div class="card-title">
+                <span>Analyze Test Failure Log</span>
+            </div>
+            
+            <label>Quick Load Presets</label>
+            <div class="preset-container">
+                <button type="button" class="btn-preset" onclick="loadPreset('flaky')">Selector Timeout (Flaky)</button>
+                <button type="button" class="btn-preset" onclick="loadPreset('real_bug')">Assertion Expected 200 (Bug)</button>
+                <button type="button" class="btn-preset" onclick="loadPreset('environment')">DNS Error (Env)</button>
+                <button type="button" class="btn-preset" onclick="loadPreset('ambiguous')">Ambiguous Log (LLM Fallback)</button>
+            </div>
+            
+            <form id="triage-form" onsubmit="submitForm(event)">
+                <div class="form-group">
+                    <label for="test_name">Test Name</label>
+                    <input type="text" id="test_name" required placeholder="e.g. login_flow_test">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="duration_ms">Duration (ms)</label>
+                        <input type="number" id="duration_ms" required min="1" placeholder="e.g. 5000">
+                    </div>
+                    <div class="form-group">
+                        <label for="retry_count">Retry Count (0-3)</label>
+                        <input type="number" id="retry_count" required min="0" max="5" value="0">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="error_message">Error Message</label>
+                    <textarea id="error_message" required placeholder="Paste primary exception or error text here..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="stack_trace_snippet">Stack Trace Snippet</label>
+                    <textarea id="stack_trace_snippet" required placeholder="Paste a snippet of the stack trace..."></textarea>
+                </div>
+                
+                <button type="submit" id="btn-submit" class="btn-submit">
+                    <span class="spinner" id="btn-spinner"></span>
+                    <span id="btn-text">Analyze Failure</span>
+                </button>
+            </form>
+        </div>
+        
+        <!-- Output Results Panel -->
+        <div class="card" id="results-card">
+            <div class="card-title">
+                <span>Triage Diagnosis</span>
+            </div>
+            
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state">
+                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <h3>No Diagnostic Run</h3>
+                <p>Fill out the log details or select a preset, then click "Analyze Failure" to run the triage pipeline.</p>
+            </div>
+            
+            <!-- Result Panel -->
+            <div class="result-panel" id="result-panel">
+                <div class="result-header">
+                    <div>
+                        <div class="confidence-label">Classification</div>
+                        <span class="label-badge" id="label-badge">flaky</span>
+                    </div>
+                    <div class="confidence-indicator">
+                        <div class="confidence-label">Confidence</div>
+                        <div class="confidence-value" id="confidence-value">98.5%</div>
+                    </div>
+                </div>
+                
+                <!-- Fallback Banner -->
+                <div class="fallback-banner" id="fallback-banner">
+                    <svg style="width: 20px; height: 20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 .364l-.707 .707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    <span><strong>LLM Fallback Activated:</strong> Confidence was below 85%. RAG context and Claude were used to generate the diagnosis.</span>
+                </div>
+                
+                <!-- LLM Explanation Card -->
+                <div class="explanation-card" id="explanation-card">
+                    <div class="explanation-title">
+                        <svg style="width: 20px; height: 20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                        <span>Root-Cause Explanation</span>
+                    </div>
+                    <div class="explanation-content" id="explanation-content">
+                        <!-- Markdown text injected here -->
+                    </div>
+                </div>
+                
+                <!-- RAG Sources -->
+                <div class="sources-section" id="sources-section">
+                    <h4>Retrieved Knowledge Sources</h4>
+                    <div id="sources-container">
+                        <!-- Source Accordions Injected here -->
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+    </div>
+
+    <!-- Simple Markdown Parser (Since we are in Vanilla JS and want lightweight rendering) -->
+    <script>
+        function parseSimpleMarkdown(md) {
+            if (!md) return "";
+            
+            // Protect backticks
+            let html = md
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+                
+            // Headings
+            html = html.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
+            
+            // Blockquotes
+            html = html.replace(/^\> (.*?)$/gm, '<blockquote>$1</blockquote>');
+            
+            // Bold
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // Inline Code
+            html = html.replace(/`(.*?)`/g, '<code>$1</code>');
+            
+            // Unordered List Items
+            html = html.replace(/^\* (.*?)$/gm, '<li>$1</li>');
+            html = html.replace(/^- (.*?)$/gm, '<li>$1</li>');
+            
+            // Wrap list items in lists
+            // A simple regex wrap is not perfect but works for our structured outputs
+            // If they are adjacent <li> tags, we can group them
+            html = html.replace(/(<li>.*?<\/li>)+/gs, function(match) {
+                return '<ul>' + match + '</ul>';
+            });
+            
+            // Newlines to Paragraphs
+            html = html.split('\n\n').map(p => {
+                if (p.trim().startsWith('<h') || p.trim().startsWith('<ul') || p.trim().startsWith('<block') || p.trim().startsWith('<ol')) {
+                    return p;
+                }
+                return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+            }).join('');
+            
+            return html;
+        }
+    </script>
+
+    <script>
+        // Preset failure logs
+        const PRESETS = {
+            flaky: {
+                test_name: "checkout_payment_test",
+                duration_ms: 18450,
+                retry_count: 2,
+                error_message: "TimeoutError: waiting for selector \"iframe#payment-gateway\" to be visible",
+                stack_trace_snippet: "    at Page.waitForSelector (playwright-core/lib/server/frames.js:619:9)\n    at c:\\Projects\\App\\tests\\checkout.spec.js:42:14"
+            },
+            real_bug: {
+                test_name: "signup_verification_test",
+                duration_ms: 2310,
+                retry_count: 0,
+                error_message: "AssertionError: expect(received).toBe(expected) \n\nExpected: \"Success\"\nReceived: \"Error: Internal Server Error\"",
+                stack_trace_snippet: "    at c:\\Projects\\App\\tests\\signup.spec.js:84:22"
+            },
+            environment: {
+                test_name: "api_endpoint_latency_test",
+                duration_ms: 11200,
+                retry_count: 0,
+                error_message: "Error: getaddrinfo ENOTFOUND api.staging.company.com",
+                stack_trace_snippet: "    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:71:26)"
+            },
+            ambiguous: {
+                // An ambiguous record that classifier might predict environment or flaky with confidence ~50%
+                test_name: "login_flow_test",
+                duration_ms: 29000,
+                retry_count: 1,
+                error_message: "TimeoutError: page.goto: Timeout 30000ms exceeded. Internal server connection drop.",
+                stack_trace_snippet: "    at Page.goto (playwright-core/lib/server/frames.js:520:12)\n    at c:\\Projects\\App\\tests\\login.spec.js:105:14"
+            }
+        };
+
+        function loadPreset(key) {
+            const data = PRESETS[key];
+            if (!data) return;
+            
+            document.getElementById("test_name").value = data.test_name;
+            document.getElementById("duration_ms").value = data.duration_ms;
+            document.getElementById("retry_count").value = data.retry_count;
+            document.getElementById("error_message").value = data.error_message;
+            document.getElementById("stack_trace_snippet").value = data.stack_trace_snippet;
+        }
+
+        function toggleSource(headerElement) {
+            const body = headerElement.nextElementSibling;
+            if (body.style.display === "block") {
+                body.style.display = "none";
+            } else {
+                body.style.display = "block";
+            }
+        }
+
+        async function submitForm(e) {
+            e.preventDefault();
+            
+            const btnSubmit = document.getElementById("btn-submit");
+            const btnSpinner = document.getElementById("btn-spinner");
+            const btnText = document.getElementById("btn-text");
+            const emptyState = document.getElementById("empty-state");
+            const resultPanel = document.getElementById("result-panel");
+            const resultsCard = document.getElementById("results-card");
+            
+            // Set loading state
+            btnSubmit.disabled = true;
+            btnSpinner.style.display = "inline-block";
+            btnText.textContent = "Analyzing...";
+            resultsCard.classList.add("pulse");
+            
+            const payload = {
+                test_name: document.getElementById("test_name").value,
+                duration_ms: parseInt(document.getElementById("duration_ms").value),
+                retry_count: parseInt(document.getElementById("retry_count").value),
+                error_message: document.getElementById("error_message").value,
+                stack_trace_snippet: document.getElementById("stack_trace_snippet").value
+            };
+            
+            try {
+                // FastAPI endpoint /classify
+                const response = await fetch("/classify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.detail || "Server error occurred during analysis.");
+                }
+                
+                const data = await response.json();
+                
+                // Hide empty state and show results panel
+                emptyState.style.display = "none";
+                resultPanel.style.display = "block";
+                
+                // Set Badge Label & Style
+                const badge = document.getElementById("label-badge");
+                badge.className = `label-badge label-${data.predicted_label}`;
+                badge.textContent = data.predicted_label.replace("_", " ");
+                
+                // Set Confidence
+                const confidence = Math.round(data.confidence * 1000) / 10;
+                document.getElementById("confidence-value").textContent = `${confidence}%`;
+                
+                // Show/Hide Fallback details
+                const fallbackBanner = document.getElementById("fallback-banner");
+                const explanationCard = document.getElementById("explanation-card");
+                const sourcesSection = document.getElementById("sources-section");
+                
+                if (data.fallback_triggered) {
+                    fallbackBanner.style.display = "flex";
+                    explanationCard.style.display = "block";
+                    sourcesSection.style.display = "block";
+                    
+                    // Set Explanation (render simulated/real Markdown)
+                    document.getElementById("explanation-content").innerHTML = parseSimpleMarkdown(data.explanation);
+                    
+                    // Render Sources
+                    const sourcesContainer = document.getElementById("sources-container");
+                    sourcesContainer.innerHTML = "";
+                    
+                    if (data.sources && data.sources.length > 0) {
+                        data.sources.forEach(src => {
+                            const sourceItem = document.createElement("div");
+                            sourceItem.className = "source-item";
+                            
+                            const score = Math.round(src.score * 100) / 100;
+                            sourceItem.innerHTML = `
+                                <div class="source-header" onclick="toggleSource(this)">
+                                    <span class="source-name">${src.metadata.source || 'Doc'} (Header: ${src.metadata.header || 'General'})</span>
+                                    <span class="source-score">Relevance: ${score}</span>
+                                </div>
+                                <div class="source-body">${src.text}</div>
+                            `;
+                            sourcesContainer.appendChild(sourceItem);
+                        });
+                    } else {
+                        sourcesContainer.innerHTML = "<p style='font-size: 0.85rem; color: var(--text-muted);'>No source documents were retrieved.</p>";
+                    }
+                } else {
+                    fallbackBanner.style.display = "none";
+                    explanationCard.style.display = "none";
+                    sourcesSection.style.display = "none";
+                }
+                
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+                emptyState.style.display = "flex";
+                resultPanel.style.display = "none";
+            } finally {
+                // Reset loading state
+                btnSubmit.disabled = false;
+                btnSpinner.style.display = "none";
+                btnText.textContent = "Analyze Failure";
+                resultsCard.classList.remove("pulse");
+            }
+        }
+    </script>
+</body>
+</html>
